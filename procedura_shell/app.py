@@ -8,6 +8,7 @@ import shlex
 import signal
 import time
 from typing import Any, Optional
+from urllib.parse import parse_qs, unquote, urlparse
 
 from prompt_toolkit import PromptSession
 from prompt_toolkit.patch_stdout import patch_stdout
@@ -16,7 +17,7 @@ from .config import DEFAULT_MODE, load_saved_state, load_saved_token, save_token
 from .models import AppState
 from .render import Renderer
 from .session import ShellSession
-from .util import parse_ctl_url, parse_lattice_url, pretty_json, short_json
+from .util import parse_lattice_url, pretty_json, short_json
 
 
 class ProceduraShellApp:
@@ -246,6 +247,40 @@ class ProceduraShellApp:
         return 0
 
 
+
+
+def resolve_ctl_target(target: str) -> str:
+    raw = (target or '').strip()
+    if not raw:
+        raise ValueError('missing target; pass a quoted browser URL with ?ctl=... or a raw ws/wss ctl URL')
+
+    parsed = urlparse(raw)
+    if parsed.scheme in {'ws', 'wss'}:
+        return raw
+
+    if parsed.scheme in {'http', 'https'}:
+        qs = parse_qs(parsed.query or '')
+        ctl = (qs.get('ctl') or [None])[0]
+        if ctl:
+            ctl = unquote(str(ctl)).strip()
+            ctl_parsed = urlparse(ctl)
+            if ctl_parsed.scheme in {'ws', 'wss'}:
+                return ctl
+            raise ValueError(f'invalid ctl target in URL: {ctl!r}; expected ws:// or wss://')
+
+        path = parsed.path or '/'
+        if '/sn/' in path or path.endswith('/sn') or 'slug=' in (parsed.query or ''):
+            raise ValueError(
+                'browser URL is missing the ctl websocket parameter. '
+                'If you pasted a shell URL containing &ctl=..., quote it so Bash does not split on &: '
+                'procedura_shell "https://.../sn/?slug=...&ctl=wss%3A%2F%2F..." '
+                'or pass the raw websocket URL directly, e.g. procedura_shell wss://host:33000/'
+            )
+
+    raise ValueError(
+        'target must be either a raw ws/wss ctl URL or a quoted browser URL containing ?ctl=...'
+    )
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Prototype CLI for the Procedura shell ctl websocket")
     p.add_argument("target", help="Full browser URL with ?ctl=... or raw ws/wss ctl URL")
@@ -258,7 +293,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 async def async_main(argv: list[str]) -> int:
     args = build_parser().parse_args(argv)
-    ctl_url = parse_ctl_url(args.target)
+    ctl_url = resolve_ctl_target(args.target)
     lattice_url = parse_lattice_url(ctl_url)
     saved = load_saved_state()
     token = args.token

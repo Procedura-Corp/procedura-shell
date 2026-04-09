@@ -27,6 +27,12 @@ class Renderer:
             "\n".join([
                 "Procedura Shell",
                 "",
+                "Connect with either:",
+                "  procedura_shell 'https://.../sn/?slug=...&ctl=wss%3A%2F%2Fhost%3A33000%2F'",
+                "  procedura_shell wss://host:33000/",
+                "",
+                "Important: quote browser URLs that contain &ctl=... so Bash does not split them.",
+                "",
                 "Usage:",
                 "  - Type an agent command and press Enter to send it as mode=sync.",
                 "  - Use :async <cmd ...> to run a command in async mode.",
