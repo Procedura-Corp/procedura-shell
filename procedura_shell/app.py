@@ -299,12 +299,14 @@ async def async_main(argv: list[str]) -> int:
     token = args.token
     if not token and not args.no_saved_token:
         token = load_saved_token() or (saved.get("token") if isinstance(saved.get("token"), str) else None)
+    saved_auth = "guest" if args.no_saved_token else str(saved.get("auth") or "guest")
+    saved_agent = "unknown" if args.no_saved_token else str(saved.get("agent") or "unknown")
     state = AppState(
         ctl_url=ctl_url,
         lattice_url=str(saved.get("lattice_url") or lattice_url),
         token=token,
-        auth=str(saved.get("auth") or "guest"),
-        agent=str(saved.get("agent") or "unknown"),
+        auth=saved_auth,
+        agent=saved_agent,
         token_expires=int(saved["expires"]) if isinstance(saved.get("expires"), int) else None,
         world_root=str(saved.get("world_root")) if isinstance(saved.get("world_root"), str) else None,
     )
@@ -337,4 +339,3 @@ def main(argv: Optional[list[str]] = None) -> int:
                 loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
         finally:
             loop.close()
-

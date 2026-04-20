@@ -71,6 +71,8 @@ class ShellSession:
         self.keepalive_task = asyncio.create_task(self.keepalive_loop())
         tok_mode = "token" if self.state.token else "guest"
         self.on_status(f"connected ctl={self.state.ctl_url} mode={tok_mode}")
+        with contextlib.suppress(asyncio.TimeoutError):
+            await asyncio.wait_for(self.hello_event.wait(), timeout=self.timeout)
 
     async def close(self) -> None:
         self.state.quitting = True

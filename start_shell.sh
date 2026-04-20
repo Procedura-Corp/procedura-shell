@@ -2,8 +2,13 @@
 set -euo pipefail
 
 ROOT="/home/shared/dev/procedura_shell"
-VENV="/home/shared/dev/procedura_shell/.venv"
-TARGET_URL='https://spark.scorchednebraska.com/sn/?slug=a1fb53cc27bd&ctl=wss%3A%2F%2Fspark.scorchednebraska.com%3A33000%2F'
+PYTHON="${PYTHON:-/home/shared/dev/.venv/bin/python}"
+TARGET_URL="${PROCEDURA_SHELL_TARGET:-ws://127.0.0.1:32000/}"
 
 cd "$ROOT"
-exec "$VENV/bin/procedura_shell" "$TARGET_URL"
+args=("$TARGET_URL" "$@")
+if [[ -n "${PROCEDURA_SHELL_TOKEN:-}" ]]; then
+  args+=(--token "$PROCEDURA_SHELL_TOKEN")
+fi
+
+exec "$PYTHON" -m procedura_shell "${args[@]}"
